@@ -1,0 +1,169 @@
+//
+// ********************************************************************
+// * License and Disclaimer                                           *
+// *                                                                  *
+// * The  Geant4 software  is  copyright of the Copyright Holders  of *
+// * the Geant4 Collaboration.  It is provided  under  the terms  and *
+// * conditions of the Geant4 Software License,  included in the file *
+// * LICENSE and available at  http://cern.ch/geant4/license .  These *
+// * include a list of copyright holders.                             *
+// *                                                                  *
+// * Neither the authors of this software system, nor their employing *
+// * institutes,nor the agencies providing financial support for this *
+// * work  make  any representation or  warranty, express or implied, *
+// * regarding  this  software system or assume any liability for its *
+// * use.  Please see the license in the file  LICENSE  and URL above *
+// * for the full disclaimer and the limitation of liability.         *
+// *                                                                  *
+// * This  code  implementation is the result of  the  scientific and *
+// * technical work of the GEANT4 collaboration.                      *
+// * By using,  copying,  modifying or  distributing the software (or *
+// * any work based  on the software)  you  agree  to acknowledge its *
+// * use  in  resulting  scientific  publications,  and indicate your *
+// * acceptance of all terms of the Geant4 Software license.          *
+// ********************************************************************
+//
+//
+/// \file B2/B2a/src/TrackerSD.cc
+/// \brief Implementation of the B2::TrackerSD class
+
+#include "SipmSD.hh"
+
+#include "G4HCofThisEvent.hh"
+#include "G4SDManager.hh"
+#include "G4Step.hh"
+#include "G4ThreeVector.hh"
+#include "G4ios.hh"
+
+#include "G4SystemOfUnits.hh"
+
+namespace B1
+{
+  G4double LightYield = 40000. / MeV; // [photons/MeV]
+  G4double LightCollectionEff = 0.25;
+  G4double PhotonDetectionEff = 0.20;
+  G4double LightCollectionSlope = 0.075 * ns / cm; //    [ns/cm]
+  G4double LCEpositionSlope = 0.071 / cm;          // [1/cm] LCE variation vs longitudinal position shift
+
+  //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
+
+  SipmSD::SipmSD(const G4String &name, const G4String &hitsCollectionName)
+      : G4VSensitiveDetector(name)
+  {
+    collectionName.insert(hitsCollectionName);
+  }
+
+  //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
+
+  void SipmSD::Initialize(G4HCofThisEvent *hce)
+  {
+    // Create hits collection
+
+    fHitsCollection = new SipmHitsCollection(SensitiveDetectorName, collectionName[0]);
+
+    // Add this collection in hce
+
+    G4int hcID = G4SDManager::GetSDMpointer()->GetCollectionID(collectionName[0]);
+    hce->AddHitsCollection(hcID, fHitsCollection);
+
+    fTmpHits.clear();
+  }
+
+  //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
+
+  G4bool SipmSD::ProcessHits(G4Step *step, G4TouchableHistory *)
+  {
+    // energy deposit
+    G4double edep = step->GetTotalEnergyDeposit();
+
+    if (edep == 0.)
+      return false;
+
+    G4TouchableHandle touch = step->GetPreStepPoint()->GetTouchableHandle();
+
+    G4ThreeVector worldPosition = step->GetPreStepPoint()->GetPosition();
+    G4ThreeVector localPosition = touch->GetHistory()->GetTopTransform().TransformPoint(worldPosition);
+
+    G4double lyso_dx = 27.35 * mm, lyso_dy = 1.56 * mm, lyso_dz = 1.875 * mm;
+    G4double eps = 0.1 * mm;
+
+    if (abs(localPosition.x()) > (lyso_dx + eps) || abs(localPosition.y()) > (lyso_dy + eps) || abs(localPosition.z()) > (lyso_dz + eps))
+    {
+      G4cout << "\n\nError, out of bound hit" << G4endl;
+      G4cout << "Hit localPosition: " << localPosition.x() / mm << " " << localPosition.y() / mm << " " << localPosition.z() / mm << G4endl;
+    }
+
+    G4double hit_pos_x = localPosition.x();
+
+    G4int i_bar, i_sm, i_ru;
+    i_bar = touch->GetCopyNumber(1);
+    i_sm = touch->GetCopyNumber(2);
+    i_ru = touch->GetCopyNumber(3);
+
+    G4double dist_l = abs(lyso_dx - localPosition.x());
+    G4double dist_r = abs((-lyso_dx) - localPosition.x());
+
+    // collect energy deposited in this step
+    G4int Npe = edep * LightYield * LightCollectionEff * PhotonDetectionEff;
+
+    // FIXME should compute time separately between sipm, maybe use StepPoint position?
+    G4double time = step->GetPreStepPoint()->GetGlobalTime();
+
+    G4double time_lr[2] = {
+        time + LightCollectionSlope * dist_l,
+        time + LightCollectionSlope * dist_r,
+    };
+
+    G4double Edep_lr[2] = {
+        Npe * (1 - hit_pos_x * LCEpositionSlope),
+        Npe * (1 + hit_pos_x * LCEpositionSlope),
+    };
+
+    // top sipm
+    for (G4int i_sipm = 0; i_sipm < 2; i_sipm++)
+    {
+      G4int SipmGlobalId = i_ru * 24 * 16 * 2 + i_sm * 16 * 2 + i_bar * 2 + i_sipm;
+
+      if (fTmpHits.find(SipmGlobalId) == fTmpHits.end())
+      { // make new hit
+        fTmpHits[SipmGlobalId] = new SipmHit(i_sipm, i_bar, i_sm, i_ru);
+        G4double hitX = (touch->GetVolume(1)->GetTranslation().x() +
+                         touch->GetVolume(0)->GetTranslation().x()) /
+                        CLHEP::cm;
+        G4double hitY = (touch->GetVolume(1)->GetTranslation().x() +
+                         touch->GetVolume(0)->GetTranslation().y()) /
+                        CLHEP::cm;
+        G4double hitZ = touch->GetVolume(1)->GetTranslation().z() / CLHEP::cm;
+        fTmpHits[SipmGlobalId]->SetPos(G4ThreeVector(hitX, hitY, hitZ)); // in cm
+      }
+
+      // G4cout << "Hit (isipm, time, edep): " << i_sipm << " " << time_lr[i_sipm] / ns << " " << Edep_lr[i_sipm] / MeV << G4endl;
+
+      fTmpHits[SipmGlobalId]->AddSingleHit(Edep_lr[i_sipm], time_lr[i_sipm]);
+    }
+
+    return true;
+  }
+
+  //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
+
+  void SipmSD::EndOfEvent(G4HCofThisEvent *)
+  {
+    for (auto it = fTmpHits.begin(); it != fTmpHits.end(); ++it)
+    {
+      fHitsCollection->insert(it->second);
+    }
+
+    // if (verboseLevel >= 0)
+    // {
+    //   std::size_t nofHits = fHitsCollection->entries();
+    //   G4cout << G4endl << "-------->Hits Collection: in this event they are " << nofHits
+    //          << " hits in the sipms: " << G4endl;
+    //   for (std::size_t i = 0; i < nofHits; i++)
+    //     (*fHitsCollection)[i]->Print();
+    // }
+  }
+
+  //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
+
+} // namespace B1
