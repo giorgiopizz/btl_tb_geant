@@ -57,44 +57,58 @@ namespace B1
         G4double fTime = 0;
     };
 
-    class Digi
+    struct TofhirWord
     {
-    public:
-        Digi(
-            bool is_valid,
-            uint32_t RU_id,
-            uint32_t SM_id,
-            uint32_t Bar_id,
-            uint32_t Sipm_id,
-            uint32_t t1_coarse,
-            uint32_t t2_coarse,
-            uint32_t q_coarse) : fIs_valid(is_valid),
-                                 fRU_id(RU_id),
-                                 fSM_id(SM_id),
-                                 fBar_id(Bar_id),
-                                 fSipm_id(Sipm_id),
-                                 fT1_coarse(t1_coarse),
-                                 fT2_coarse(t2_coarse),
-                                 fQ_coarse(q_coarse) {};
-
-        std::string GetEvent(uint32_t timetag);
-        bool isValid() { return fIs_valid; }
-
-    private:
-        uint32_t fIs_valid = false;
-        uint32_t fRU_id = -1;
-        uint32_t fSM_id = -1;
-        uint32_t fBar_id = -1;
-        uint32_t fSipm_id = -1;
-        uint32_t fT1_coarse = 0;
-        uint32_t fT2_coarse = 0;
-        uint32_t fQ_coarse = 0;
+        bool isValid;
+        uint32_t TRAY_id;
+        uint32_t RU_id;
+        uint32_t SM_id;
+        uint32_t t1coarse;
+        uint32_t t1fine;
+        uint32_t t2coarse;
+        uint32_t t2fine;
+        uint32_t qfine;
+        uint32_t channelID;
     };
+
+    // class Digi
+    // {
+    // public:
+    //     Digi(
+    //         bool is_valid,
+    //         uint32_t RU_id,
+    //         uint32_t SM_id,
+    //         uint32_t Bar_id,
+    //         uint32_t Sipm_id,
+    //         uint32_t t1_coarse,
+    //         uint32_t t2_coarse,
+    //         uint32_t q_coarse) : fIs_valid(is_valid),
+    //                              fRU_id(RU_id),
+    //                              fSM_id(SM_id),
+    //                              fBar_id(Bar_id),
+    //                              fSipm_id(Sipm_id),
+    //                              fT1_coarse(t1_coarse),
+    //                              fT2_coarse(t2_coarse),
+    //                              fQ_coarse(q_coarse) {};
+
+    //     std::string GetEvent(uint32_t timetag);
+    //     bool isValid() { return fIs_valid; }
+
+    // private:
+    //     uint32_t fIs_valid = false;
+    //     uint32_t fRU_id = -1;
+    //     uint32_t fSM_id = -1;
+    //     uint32_t fBar_id = -1;
+    //     uint32_t fSipm_id = -1;
+    //     uint32_t fT1_coarse = 0;
+    //     uint32_t fT2_coarse = 0;
+    //     uint32_t fQ_coarse = 0;
+    // };
 
     class SipmHit : public G4VHit
     {
     public:
-        SipmHit(G4int Sipm_id, G4int Bar_id, G4int SM_id, G4int RU_id) : fSipm_id(Sipm_id), fBar_id(Bar_id), fSM_id(SM_id), fRU_id(RU_id) {};
+        SipmHit(G4int Sipm_id, G4int Bar_id, G4int SM_id, G4int RU_id, G4int TRAY_id) : fSipm_id(Sipm_id), fBar_id(Bar_id), fSM_id(SM_id), fRU_id(RU_id), fTRAY_id(TRAY_id) {};
 
         SipmHit(const SipmHit &) = default;
         ~SipmHit() override = default;
@@ -114,13 +128,14 @@ namespace B1
         // Set methods
         void SetPos(G4ThreeVector Pos) { fPos = Pos; };
 
-        Digi Digitise();
+        TofhirWord Digitise();
 
     private:
         G4int fSipm_id = -1;
         G4int fBar_id = -1;
         G4int fSM_id = -1;
         G4int fRU_id = -1;
+        G4int fTRAY_id = -1;
 
         G4ThreeVector fPos = G4ThreeVector(0, 0, 0);
 

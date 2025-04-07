@@ -95,10 +95,11 @@ namespace B1
 
     G4double hit_pos_x = localPosition.x();
 
-    G4int i_bar, i_sm, i_ru;
+    G4int i_bar, i_sm, i_ru, i_tray;
     i_bar = touch->GetCopyNumber(1);
     i_sm = touch->GetCopyNumber(2);
     i_ru = touch->GetCopyNumber(3);
+    i_tray = touch->GetCopyNumber(4);
 
     G4double dist_l = abs(lyso_dx - localPosition.x());
     G4double dist_r = abs((-lyso_dx) - localPosition.x());
@@ -122,11 +123,11 @@ namespace B1
     // top sipm
     for (G4int i_sipm = 0; i_sipm < 2; i_sipm++)
     {
-      G4int SipmGlobalId = i_ru * 24 * 16 * 2 + i_sm * 16 * 2 + i_bar * 2 + i_sipm;
+      G4int SipmGlobalId = i_tray * 6 * 24 * 16 * 2 + i_ru * 24 * 16 * 2 + i_sm * 16 * 2 + i_bar * 2 + i_sipm;
 
       if (fTmpHits.find(SipmGlobalId) == fTmpHits.end())
       { // make new hit
-        fTmpHits[SipmGlobalId] = new SipmHit(i_sipm, i_bar, i_sm, i_ru);
+        fTmpHits[SipmGlobalId] = new SipmHit(i_sipm, i_bar, i_sm, i_ru, i_tray);
         G4double hitX = (touch->GetVolume(1)->GetTranslation().x() +
                          touch->GetVolume(0)->GetTranslation().x()) /
                         CLHEP::cm;

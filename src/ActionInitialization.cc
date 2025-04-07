@@ -40,7 +40,8 @@ namespace B1
 
   void ActionInitialization::BuildForMaster() const
   {
-    SetUserAction(new RunAction);
+    auto eventAction = new EventAction;
+    SetUserAction(new RunAction(eventAction));
   }
 
   //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
@@ -49,9 +50,10 @@ namespace B1
   {
     SetUserAction(new PrimaryGeneratorAction);
 
-    SetUserAction(new RunAction);
+    auto eventAction = new EventAction;
+    SetUserAction(eventAction);
 
-    SetUserAction(new EventAction);
+    SetUserAction(new RunAction(eventAction));
   }
 
   //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......

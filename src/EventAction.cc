@@ -30,7 +30,7 @@
 #include "EventAction.hh"
 
 #include "RunAction.hh"
-
+#include "G4AnalysisManager.hh"
 #include "G4Event.hh"
 #include "G4SDManager.hh"
 #include "SipmHit.hh"
@@ -53,6 +53,7 @@ namespace B1
 
   void EventAction::EndOfEventAction(const G4Event *event)
   {
+    auto analysisManager = G4AnalysisManager::Instance();
     // accumulate statistics in run action
     // fRunAction->AddEdep(Npe[0] / 40000);
     G4cout << "End of event" << G4endl;
@@ -68,17 +69,28 @@ namespace B1
       return;
     }
 
-    uint32_t timetag = event->GetEventID() % 4096;
+    // uint32_t timetag = event->GetEventID() % 4096;
 
     for (unsigned int i = 0; i < hc->GetSize(); ++i)
     {
       auto hit = static_cast<SipmHit *>(hc->GetHit(i));
       auto digi = hit->Digitise();
 
-      if (digi.isValid())
+      if (digi.isValid)
       {
-        G4cout << digi.GetEvent(timetag) << G4endl;
+        // G4cout << "good hit" << G4endl;
+        analysisManager->FillNtupleIColumn(0, digi.TRAY_id);
+        analysisManager->FillNtupleIColumn(1, digi.RU_id);
+        analysisManager->FillNtupleIColumn(2, digi.SM_id);
+        analysisManager->FillNtupleIColumn(3, digi.t1coarse);
+        analysisManager->FillNtupleIColumn(4, digi.t1fine);
+        analysisManager->FillNtupleIColumn(5, digi.t2coarse);
+        analysisManager->FillNtupleIColumn(6, digi.t2fine);
+        analysisManager->FillNtupleIColumn(7, digi.qfine);
+        analysisManager->FillNtupleIColumn(8, digi.channelID);
+        // G4cout << digi.GetEvent(timetag) << G4endl;
       }
+      analysisManager->AddNtupleRow();
     }
   }
 

@@ -53,31 +53,31 @@ namespace B1
 
     //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
 
-    std::string Digi::GetEvent(uint32_t timetag)
-    {
-        uint32_t link = fRU_id;
-        uint32_t elink = fSM_id;
-        uint32_t channel = fBar_id * 2 + fSipm_id;
+    // std::string Digi::GetEvent(uint32_t timetag)
+    // {
+    //     uint32_t link = fRU_id;
+    //     uint32_t elink = fSM_id;
+    //     uint32_t channel = fBar_id * 2 + fSipm_id;
 
-        G4cout << "RU: " << fRU_id << " SM: " << fSM_id << " Bar: " << fBar_id
-               << " Sipm: " << fSipm_id << " T1: " << fT1_coarse << " T2: " << fT2_coarse
-               << " Q: " << fQ_coarse << " channel: " << channel << G4endl;
+    //     G4cout << "RU: " << fRU_id << " SM: " << fSM_id << " Bar: " << fBar_id
+    //            << " Sipm: " << fSipm_id << " T1: " << fT1_coarse << " T2: " << fT2_coarse
+    //            << " Q: " << fQ_coarse << " channel: " << channel << G4endl;
 
-        uint64_t event_h = 0, event_l = 0;
+    //     uint64_t event_h = 0, event_l = 0;
 
-        event_h |= (uint64_t)0xF << 60;
-        event_h |= (uint64_t)timetag << 48;
-        event_h |= (uint64_t)0xA << 24;
-        event_h |= (uint64_t)fT1_coarse << 8;
-        event_h |= ((uint64_t)fT2_coarse >> 2);
+    //     event_h |= (uint64_t)0xF << 60;
+    //     event_h |= (uint64_t)timetag << 48;
+    //     event_h |= (uint64_t)0xA << 24;
+    //     event_h |= (uint64_t)fT1_coarse << 8;
+    //     event_h |= ((uint64_t)fT2_coarse >> 2);
 
-        event_l |= ((uint64_t)fT2_coarse & ((1 << 8) - 1)) << 62;
-        event_l |= ((uint64_t)fQ_coarse << 52);
-        event_l |= (uint64_t)channel;
+    //     event_l |= ((uint64_t)fT2_coarse & ((1 << 8) - 1)) << 62;
+    //     event_l |= ((uint64_t)fQ_coarse << 52);
+    //     event_l |= (uint64_t)channel;
 
-        return std::to_string(link) + "; " + std::to_string(elink) + "; 0x" +
-               int_to_hex(event_h) + int_to_hex(event_l);
-    }
+    //     return std::to_string(link) + "; " + std::to_string(elink) + "; 0x" +
+    //            int_to_hex(event_h) + int_to_hex(event_l);
+    // }
 
     G4ThreadLocal G4Allocator<SipmHit> *SipmHitAllocator = nullptr;
 
@@ -102,11 +102,23 @@ namespace B1
         }
     }
 
-    Digi SipmHit::Digitise()
+    TofhirWord SipmHit::Digitise()
     {
+        TofhirWord res{
+            false,
+            static_cast<uint32_t>(fTRAY_id),
+            static_cast<uint32_t>(fRU_id),
+            static_cast<uint32_t>(fSM_id),
+            0,
+            0,
+            0,
+            0,
+            0,
+            static_cast<uint32_t>(fBar_id) * 2 + fSipm_id};
+
         if (fSingleHits.empty())
         {
-            return Digi(false, -1, -1, -1, -1, 0, 0, 0);
+            return res;
         }
 
         std::sort(fSingleHits.begin(), fSingleHits.end(),
@@ -116,26 +128,39 @@ namespace B1
                       return left.GetTime() < right.GetTime();
                   });
 
-
-        uint32_t t1_coarse = 0, t2_coarse = 0, q_coarse = 0;
-        t1_coarse = fSingleHits[0].GetTime() / (6.25 * ns);
-        t2_coarse = fSingleHits[fSingleHits.size() - 1].GetTime() / (6.25 * ns);
+        uint32_t t1_coarse = 0, t2_coarse = 0, q_coarse = 0, t1_fine = 0, t2_fine = 0, q_fine = 0;
+        G4double clock = 6.25 * ns;
+        t1_coarse = fSingleHits[0].GetTime() / clock;
+        t1_fine = 1024 * (fSingleHits[0].GetTime() - t1_coarse * clock);
+        t2_coarse = fSingleHits[fSingleHits.size() - 1].GetTime() / clock;
+        t2_fine = 1024 * (fSingleHits[fSingleHits.size() - 1].GetTime() - t2_coarse * clock);
 
         for (size_t i = 0; i < fSingleHits.size(); ++i)
         {
-            q_coarse += fSingleHits[i].GetEdep() / MeV;
+            q_fine += fSingleHits[i].GetEdep() / (MeV / 1000);
         }
 
-        if (q_coarse < 10)
+        if (q_fine < 10)
         {
-            return Digi(false, -1, -1, -1, -1, 0, 0, 0);
+            return res;
         }
 
         t1_coarse = t1_coarse % 32768;
         t2_coarse = t2_coarse % 1024;
-        q_coarse = q_coarse % 1024;
+        q_fine = q_fine % 1024;
 
-        return Digi(true, fRU_id, fSM_id, fBar_id, fSipm_id,
-                    t1_coarse, t2_coarse, q_coarse);
+        res = TofhirWord{
+            true,
+            static_cast<uint32_t>(fTRAY_id),
+            static_cast<uint32_t>(fRU_id),
+            static_cast<uint32_t>(fSM_id),
+            t1_coarse,
+            t1_fine,
+            t2_coarse,
+            t2_fine,
+            q_fine,
+            static_cast<uint32_t>(fBar_id) * 2 + fSipm_id};
+
+        return res;
     }
 } // namespace B2

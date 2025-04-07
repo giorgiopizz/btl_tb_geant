@@ -41,25 +41,67 @@
 #include "G4SystemOfUnits.hh"
 #include "G4UnitsTable.hh"
 
+#include "EventAction.hh"
+
+#include "G4AnalysisManager.hh"
+
 namespace B1
 {
 
   //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
 
-  RunAction::RunAction()
+  RunAction::RunAction(EventAction *eventAction) : fEventAction(eventAction)
   {
+    auto analysisManager = G4AnalysisManager::Instance();
+    analysisManager->SetDefaultFileType("root");
+    // If the filename extension is not provided, the default file type (root)
+    // will be used for all files specified without extension.
+    analysisManager->SetVerboseLevel(1);
+
+    // Default settings
+    analysisManager->SetNtupleMerging(true);
+    // Note: merging ntuples is available only with Root output
+    analysisManager->SetFileName("B5");
+    if (fEventAction)
+    {
+      analysisManager->CreateNtuple("B5", "Hits");
+      analysisManager->CreateNtupleIColumn("TRAY_id");
+      analysisManager->CreateNtupleIColumn("RU_id");
+      analysisManager->CreateNtupleIColumn("SM_id");
+      analysisManager->CreateNtupleIColumn("t1coarse");
+      analysisManager->CreateNtupleIColumn("t1fine");
+      analysisManager->CreateNtupleIColumn("t2coarse");
+      analysisManager->CreateNtupleIColumn("t2fine");
+      analysisManager->CreateNtupleIColumn("qfine");
+      analysisManager->CreateNtupleIColumn("channelID");
+      analysisManager->FinishNtuple();
+    }
+    // analysisManager->SetNtupleFileName(0, "B5ntuple");
   }
 
   //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
 
   void RunAction::BeginOfRunAction(const G4Run *)
   {
+
+    auto analysisManager = G4AnalysisManager::Instance();
+
+    // Reset histograms from previous run
+    analysisManager->Reset();
+
+    // Open an output file
+    // The default file name is set in RunAction::RunAction(),
+    // it can be overwritten in a macro
+    analysisManager->OpenFile();
   }
 
   //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
 
   void RunAction::EndOfRunAction(const G4Run *run)
   {
+    auto analysisManager = G4AnalysisManager::Instance();
+    analysisManager->Write();
+    analysisManager->CloseFile(false);
   }
 
 } // namespace B1

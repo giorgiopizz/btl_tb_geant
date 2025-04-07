@@ -39,6 +39,7 @@ class G4Run;
 
 namespace B1
 {
+  class EventAction;
 
   /// Run action class
   ///
@@ -49,11 +50,14 @@ namespace B1
   class RunAction : public G4UserRunAction
   {
   public:
-    RunAction();
+    RunAction(EventAction *eventAction);
     ~RunAction() override = default;
 
     void BeginOfRunAction(const G4Run *) override;
     void EndOfRunAction(const G4Run *) override;
+
+  private:
+    EventAction *fEventAction = nullptr;
   };
 
 } // namespace B1

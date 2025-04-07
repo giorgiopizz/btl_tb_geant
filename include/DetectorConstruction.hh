@@ -55,7 +55,9 @@ namespace B1
   private:
     //! define needed materials
     void DefineMaterials();
-    void ConstructScintillator();
+    // void ConstructScintillator();
+    void ConstructRUTB();
+    void ConstructRUPhi();
 
   private:
     G4Material *air;
