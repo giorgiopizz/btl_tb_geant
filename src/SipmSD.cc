@@ -44,6 +44,7 @@ namespace B1
   G4double PhotonDetectionEff = 0.20;
   G4double LightCollectionSlope = 0.075 * ns / cm; //    [ns/cm]
   G4double LCEpositionSlope = 0.071 / cm;          // [1/cm] LCE variation vs longitudinal position shift
+  G4double Npe_to_pC = 0.016 * pC ;                      // [pC/pe]
 
   //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
 
@@ -115,9 +116,10 @@ namespace B1
         time + LightCollectionSlope * dist_r,
     };
 
+    // Energy deposition in pC, but no unit is used
     G4double Edep_lr[2] = {
-        Npe * (1 - hit_pos_x * LCEpositionSlope),
-        Npe * (1 + hit_pos_x * LCEpositionSlope),
+        Npe_to_pC * Npe * (1 - hit_pos_x * LCEpositionSlope),
+        Npe_to_pC * Npe * (1 + hit_pos_x * LCEpositionSlope),
     };
 
     // top sipm
@@ -138,7 +140,7 @@ namespace B1
         fTmpHits[SipmGlobalId]->SetPos(G4ThreeVector(hitX, hitY, hitZ)); // in cm
       }
 
-      // G4cout << "Hit (isipm, time, edep): " << i_sipm << " " << time_lr[i_sipm] / ns << " " << Edep_lr[i_sipm] / MeV << G4endl;
+      // G4cout << "Hit (isipm, time, edep): " << i_sipm << " " << time_lr[i_sipm] / ns << " " << Edep_lr[i_sipm] << G4endl;
 
       fTmpHits[SipmGlobalId]->AddSingleHit(Edep_lr[i_sipm], time_lr[i_sipm]);
     }
@@ -154,15 +156,6 @@ namespace B1
     {
       fHitsCollection->insert(it->second);
     }
-
-    // if (verboseLevel >= 0)
-    // {
-    //   std::size_t nofHits = fHitsCollection->entries();
-    //   G4cout << G4endl << "-------->Hits Collection: in this event they are " << nofHits
-    //          << " hits in the sipms: " << G4endl;
-    //   for (std::size_t i = 0; i < nofHits; i++)
-    //     (*fHitsCollection)[i]->Print();
-    // }
   }
 
   //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......

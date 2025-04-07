@@ -56,7 +56,6 @@ namespace B1
     //! define needed materials
     void DefineMaterials();
     // void ConstructScintillator();
-    void ConstructRUTB();
     void ConstructRUPhi();
 
   private:

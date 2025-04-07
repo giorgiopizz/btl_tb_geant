@@ -34,10 +34,11 @@
 #include "G4Threading.hh"
 #include "G4ThreeVector.hh"
 #include "G4VHit.hh"
+#include "G4SystemOfUnits.hh"
 
 namespace B1
 {
-
+    static constexpr double pC = coulomb * 1e-12; // picoCoulomb
     /// Tracker hit class
     ///
     /// It defines data members to store the trackID, chamberNb, energy deposit,
@@ -70,40 +71,6 @@ namespace B1
         uint32_t qfine;
         uint32_t channelID;
     };
-
-    // class Digi
-    // {
-    // public:
-    //     Digi(
-    //         bool is_valid,
-    //         uint32_t RU_id,
-    //         uint32_t SM_id,
-    //         uint32_t Bar_id,
-    //         uint32_t Sipm_id,
-    //         uint32_t t1_coarse,
-    //         uint32_t t2_coarse,
-    //         uint32_t q_coarse) : fIs_valid(is_valid),
-    //                              fRU_id(RU_id),
-    //                              fSM_id(SM_id),
-    //                              fBar_id(Bar_id),
-    //                              fSipm_id(Sipm_id),
-    //                              fT1_coarse(t1_coarse),
-    //                              fT2_coarse(t2_coarse),
-    //                              fQ_coarse(q_coarse) {};
-
-    //     std::string GetEvent(uint32_t timetag);
-    //     bool isValid() { return fIs_valid; }
-
-    // private:
-    //     uint32_t fIs_valid = false;
-    //     uint32_t fRU_id = -1;
-    //     uint32_t fSM_id = -1;
-    //     uint32_t fBar_id = -1;
-    //     uint32_t fSipm_id = -1;
-    //     uint32_t fT1_coarse = 0;
-    //     uint32_t fT2_coarse = 0;
-    //     uint32_t fQ_coarse = 0;
-    // };
 
     class SipmHit : public G4VHit
     {

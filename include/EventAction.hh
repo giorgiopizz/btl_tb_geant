@@ -51,14 +51,6 @@ namespace B1
     void BeginOfEventAction(const G4Event *event) override;
     void EndOfEventAction(const G4Event *event) override;
 
-    // void AddEdep(G4double edep) { fEdep += edep; }
-
-    // void AddHit(G4int Npe, G4double time, uint i_tray, uint i_ru, uint i_sm, uint i_bar, uint i_sipm) { this->Npe[i_sipm + i_bar * 2 + i_sm * 2 * 16] += Npe; }
-
-    // private:
-    //   RunAction *fRunAction = nullptr;
-    // G4double fEdep = 0.;
-    // G4int Npe[2 * 16 * 2] = {};
   };
 
 } // namespace B1
