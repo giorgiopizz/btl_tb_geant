@@ -112,34 +112,47 @@ namespace B1
     G4String particleName;
     G4ParticleDefinition *particle;
 
-    G4int i = (int)(1. * G4UniformRand());
-    switch (i)
-    {
-    case 0:
-      particle = particleTable->FindParticle(particleName = "mu-");
-      break;
-    }
     G4double momentum = 50. * MeV;
     G4double sigmaMomentum = 10 * MeV;
 
-    fParticleGun->SetParticleDefinition(particle);
-    G4double pp =
-        momentum + (G4UniformRand() - 0.5) * sigmaMomentum;
-    G4double mass = particle->GetPDGMass();
-    G4double Ekin = sqrt(pp * pp + mass * mass) - mass;
+    G4double xy_spread = 0.5 * mm;
+    G4double z_spread = 20 * cm;
+    G4double t_spread = 200 * ps;
 
-    fParticleGun->SetParticleEnergy(Ekin);
-    // G4double angle = (G4UniformRand() - 0.5) * sigmaAngle;
-    G4double phi = (G4UniformRand() - 0.5) * 2. * M_PI;
-    G4double theta = (G4UniformRand() - 0.5) * 0.3 * M_PI;
-    fParticleGun->SetParticleMomentumDirection(G4ThreeVector(sin(phi), cos(phi), sin(theta)));
-    fParticleGun->SetNumberOfParticles((int)(G4UniformRand() * 10) + 1);
+    for (uint ivertex = 0; ivertex < 10; ivertex++)
+    {
+      G4int i = (int)(1. * G4UniformRand());
+      switch (i)
+      {
+      case 0:
+        particle = particleTable->FindParticle(particleName = "mu-");
+        break;
+      }
 
-    G4ThreeVector pos{G4UniformRand() * 0.5 * mm, G4double(0.5 * mm), G4UniformRand() * (0.5 * cm)};
-    fParticleGun->SetParticlePosition(pos);
-    G4double time = G4UniformRand() * 200 * ps;
-    fParticleGun->SetParticleTime(time);
-    fParticleGun->GeneratePrimaryVertex(event);
+      fParticleGun->SetParticleDefinition(particle);
+      G4double pp =
+          momentum + (G4UniformRand() - 0.5) * sigmaMomentum;
+      G4double mass = particle->GetPDGMass();
+      G4double Ekin = sqrt(pp * pp + mass * mass) - mass;
+
+      fParticleGun->SetParticleEnergy(Ekin);
+      // G4double angle = (G4UniformRand() - 0.5) * sigmaAngle;
+      G4double phi = (G4UniformRand() - 0.5) * 2. * M_PI;
+      G4double theta = (G4UniformRand() - 0.5) * 0.27 * M_PI;
+
+      fParticleGun->SetParticleMomentumDirection(G4ThreeVector(sin(phi), cos(phi), sin(theta)));
+
+      // fParticleGun->SetNumberOfParticles((int)(G4UniformRand() * 2) + 1);
+      fParticleGun->SetNumberOfParticles(1);
+
+      // 5 cm in z spread
+      G4ThreeVector pos{(G4UniformRand() - 0.5) * xy_spread, (G4UniformRand() - 0.5) * xy_spread, (G4UniformRand() - 0.5) * z_spread};
+      fParticleGun->SetParticlePosition(pos);
+
+      G4double time = G4UniformRand() * t_spread;
+      fParticleGun->SetParticleTime(time);
+      fParticleGun->GeneratePrimaryVertex(event);
+    }
   }
 
   //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......

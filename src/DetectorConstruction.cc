@@ -178,12 +178,16 @@ namespace B1
 
         G4int nTray = 18;
         G4double startAngle = 9.4736842 * deg;
-        G4double rangeAngle = 161.05263 * deg;
+        // G4double rangeAngle = 161.05263 * deg;
+        // FIXME not using official value, otherwise there will be overlap!
+        G4double rangeAngle = 165.0 * deg;
         rangeAngle /= (nTray);
 
-        G4double tray_dx = 92.01 * mm;
+        G4double tray_dx = 92.0 * mm;
         G4double tray_dy = 10.26 * mm;
         G4double tray_dz = 1240.41 * mm;
+
+        const G4double radius = 1160.25 * mm;
 
         G4VSolid *tray_box = new G4Box("tray_box",
                                        tray_dx,  // halfX
@@ -199,8 +203,7 @@ namespace B1
             for (auto i = 0; i < nTray; i++)
             {
                 G4double angle = startAngle + rangeAngle * i;
-                G4cout << "i = " << i << " angle " << angle / deg << G4endl;
-                G4double radius = 1160.25 * mm;
+                // G4cout << "i = " << i << " angle " << angle / deg << G4endl;
                 G4ThreeVector pos(
                     radius * cos(angle),
                     radius * sin(angle),
@@ -226,7 +229,7 @@ namespace B1
             for (auto i = 0; i < nTray; i++)
             {
                 G4double angle = startAngle + rangeAngle * i;
-                G4cout << "i = " << i << " angle " << angle / deg << G4endl;
+                // G4cout << "i = " << i << " angle " << angle / deg << G4endl;
                 G4double radius = 1160.25 * mm;
                 G4ThreeVector pos(
                     radius * cos(angle),
@@ -234,8 +237,7 @@ namespace B1
                     0 * mm);
 
                 G4RotationMatrix *rot_tray = new G4RotationMatrix();
-                // rot_tray->rotateZ(angle + 90. * deg);
-                rot_tray->rotateZ(-angle - 90. * deg);
+                rot_tray->rotateZ(-angle - 270. * deg);
                 new G4PVPlacement(rot_tray, // no rotation
                                   pos,
                                   tray_logical,    // its logical volume
@@ -261,12 +263,17 @@ namespace B1
                                                           "ru_logical");
 
         ru_logical->SetVisAttributes(vis_wireframe);
-
+        G4double ru_position[] = {-1033.75 * mm,
+                                  -206.75 * mm,
+                                  206.75 * mm,
+                                  1033.75 * mm};
+        G4int nRU = 4;
+        for (uint i = 0; i < nRU; i++)
         {
             G4ThreeVector pos(
                 0 * mm,
                 0 * mm,
-                0 * mm);
+                ru_position[i]);
 
             G4RotationMatrix *rot_ru = new G4RotationMatrix();
             rot_ru->rotateX(180. * deg);
@@ -276,8 +283,40 @@ namespace B1
                               "ru_physical", // its name
                               tray_logical,  // its mother  volume
                               false,         // no boolean operation
-                              0,
+                              i,
                               true); // copy number
+        }
+
+        G4double cc_dx = 75.0 * mm;
+        G4double cc_dy = 0.08084 * mm;
+        G4double cc_dz = 140.0 * mm;
+
+        G4VSolid *cc_box = new G4Box("cc_box",
+                                     cc_dx,  // halfX
+                                     cc_dy,  // halfY
+                                     cc_dz); // halfZ
+
+        G4LogicalVolume *cc_logical = new G4LogicalVolume(cc_box, // its solid
+                                                          air,    // its material
+                                                          "cc_logical");
+
+        G4Colour color2(0, 1, 0);
+        cc_logical->SetVisAttributes(new G4VisAttributes(color2));
+        {
+            // cc_logical->SetVisAttributes(vis_wireframe);
+            G4ThreeVector pos(
+                0 * mm,
+                -8.9584058 * mm,
+                0 * mm);
+
+            new G4PVPlacement(0, // no rotation
+                              pos,
+                              cc_logical,    // its logical volume
+                              "cc_physical", // its name
+                              ru_logical,    // its mother  volume
+                              false,         // no boolean operation
+                              0,
+                              false); // copy number
         }
 
         G4double lyso_dx = 27.35 * mm;
@@ -396,7 +435,9 @@ namespace B1
                                                            air,     // its material
                                                            "bar_logical");
 
-        bar_logical->SetVisAttributes(vis_wireframe);
+        G4VisAttributes *invisible = new G4VisAttributes();
+        invisible->SetVisibility(false);
+        bar_logical->SetVisAttributes(invisible);
 
         for (auto i_bar = 0; i_bar < 16; i_bar++)
         {
@@ -429,7 +470,7 @@ namespace B1
 
         G4Colour color(0, 0, 1);
         // lyso_logical->SetVisAttributes(new G4VisAttributes(color));
-        lyso_logical->SetVisAttributes(vis_wireframe);
+        lyso_logical->SetVisAttributes(invisible);
 
         G4ThreeVector pos_lyso(
             0,
@@ -455,6 +496,9 @@ namespace B1
         sipm_logical = new G4LogicalVolume(sipm_box, // its solid
                                            FR4,      // its material
                                            "sipm_logical");
+
+        sipm_logical->SetVisAttributes(invisible);
+
         G4ThreeVector pos_sipm_bottom(
             -lyso_dx - sipm_dx,
             0,

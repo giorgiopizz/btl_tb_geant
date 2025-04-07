@@ -100,17 +100,24 @@ namespace B1
                       return left.GetTime() < right.GetTime();
                   });
 
-        uint32_t t1_coarse = 0, t2_coarse = 0, q_coarse = 0, t1_fine = 0, t2_fine = 0, q_fine = 0;
-        G4double clock = 6.25 * ns;
-        t1_coarse = fSingleHits[0].GetTime() / clock;
-        // FIXME it's not between 0 and 1024, don't know how to fix it
-        t1_fine = 1024 * (fSingleHits[0].GetTime() - t1_coarse * clock);
-        t2_coarse = fSingleHits[fSingleHits.size() - 1].GetTime() / clock;
-        t2_fine = 1024 * (fSingleHits[fSingleHits.size() - 1].GetTime() - t2_coarse * clock);
+        const G4double clock = 6.25 * ns;
 
+        uint32_t t1_coarse = 0, t2_coarse = 0, t1_fine = 0, t2_fine = 0, q_fine = 0;
+        t1_coarse = fSingleHits[0].GetTime() / clock;
+
+        // Fake t1_fine, it's just the residual part of the time
+        t1_fine = 1024 * (fSingleHits[0].GetTime() - t1_coarse * clock) / clock;
+        t2_coarse = fSingleHits[fSingleHits.size() - 1].GetTime() / clock;
+        t2_fine = 1024 * (fSingleHits[fSingleHits.size() - 1].GetTime() - t2_coarse * clock) / clock;
+
+        G4double initial_time = fSingleHits[0].GetTime();
         // FIXME should integrate only for 12.5 ns
         for (size_t i = 0; i < fSingleHits.size(); ++i)
         {
+            if (fSingleHits[i].GetTime() >= initial_time + 12.5 * ns)
+            {
+                break;
+            }
             q_fine += fSingleHits[i].GetEdep() / pC;
         }
 
@@ -120,7 +127,9 @@ namespace B1
         }
 
         t1_coarse = t1_coarse % 32768;
+        t1_fine = t1_fine % 1024;
         t2_coarse = t2_coarse % 1024;
+        t2_fine = t2_fine % 1024;
         q_fine = q_fine % 1024;
 
         res = TofhirWord{

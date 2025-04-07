@@ -78,19 +78,23 @@ namespace B1
 
       if (digi.isValid)
       {
-        // G4cout << "good hit" << G4endl;
-        analysisManager->FillNtupleIColumn(0, digi.TRAY_id);
-        analysisManager->FillNtupleIColumn(1, digi.RU_id);
-        analysisManager->FillNtupleIColumn(2, digi.SM_id);
-        analysisManager->FillNtupleIColumn(3, digi.t1coarse);
-        analysisManager->FillNtupleIColumn(4, digi.t1fine);
-        analysisManager->FillNtupleIColumn(5, digi.t2coarse);
-        analysisManager->FillNtupleIColumn(6, digi.t2fine);
-        analysisManager->FillNtupleIColumn(7, digi.qfine);
-        analysisManager->FillNtupleIColumn(8, digi.channelID);
-        // G4cout << digi.GetEvent(timetag) << G4endl;
+        // G4cout << "good hit" << " TRAY_id: " << digi.TRAY_id << " RU_id: " << digi.RU_id
+        //        << " SM_id: " << digi.SM_id << " t1coarse: " << digi.t1coarse
+        //        << " t1fine: " << digi.t1fine << " t2coarse: " << digi.t2coarse
+        //        << " t2fine: " << digi.t2fine << " qfine: " << digi.qfine
+        //        << G4endl;
+        analysisManager->FillNtupleIColumn(0, event->GetEventID());
+        analysisManager->FillNtupleIColumn(1, digi.TRAY_id);
+        analysisManager->FillNtupleIColumn(2, digi.RU_id);
+        analysisManager->FillNtupleIColumn(3, digi.SM_id);
+        analysisManager->FillNtupleIColumn(4, digi.t1coarse);
+        analysisManager->FillNtupleIColumn(5, digi.t1fine);
+        analysisManager->FillNtupleIColumn(6, digi.t2coarse);
+        analysisManager->FillNtupleIColumn(7, digi.t2fine);
+        analysisManager->FillNtupleIColumn(8, digi.qfine);
+        analysisManager->FillNtupleIColumn(9, digi.channelID);
+        analysisManager->AddNtupleRow();
       }
-      analysisManager->AddNtupleRow();
     }
   }
 

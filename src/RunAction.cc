@@ -65,6 +65,7 @@ namespace B1
     if (fEventAction)
     {
       analysisManager->CreateNtuple("B5", "Hits");
+      analysisManager->CreateNtupleIColumn("eventID");
       analysisManager->CreateNtupleIColumn("TRAY_id");
       analysisManager->CreateNtupleIColumn("RU_id");
       analysisManager->CreateNtupleIColumn("SM_id");
