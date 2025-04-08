@@ -34,16 +34,16 @@ target_link_libraries(exampleB1 PRIVATE ${Geant4_LIBRARIES})
 # relies on these scripts being in the current working directory.
 #
 set(EXAMPLEB1_SCRIPTS
-  macros/init_vis.mac
-  macros/run1.mac
-  macros/run2.mac
-  macros/vis.mac
-  macros/mip.mac
+  init_vis.mac
+  run1.mac
+  run2.mac
+  vis.mac
+  mip.mac
 )
 
 foreach(_script ${EXAMPLEB1_SCRIPTS})
   configure_file(
-    ${PROJECT_SOURCE_DIR}/${_script}
+    ${PROJECT_SOURCE_DIR}/macros/${_script}
     ${PROJECT_BINARY_DIR}/${_script}
     COPYONLY
   )
