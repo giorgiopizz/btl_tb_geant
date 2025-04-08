@@ -12,6 +12,7 @@
 #include "G4ThreeVector.hh"
 #include "G4SystemOfUnits.hh"
 #include "G4MagneticField.hh"
+#include "G4Threading.hh"
 #include "tls.hh"
 
 // #include "MyField.hh"
@@ -33,6 +34,10 @@ It is responsible for
 
 \sa Construct()
  */
+
+class G4FieldManager;
+
+class G4MagneticField;
 namespace B1
 {
   class DetectorConstruction : public G4VUserDetectorConstruction
@@ -53,31 +58,26 @@ namespace B1
     G4LogicalVolume *GetScoringVolume() const { return fScoringVolume; }
 
   private:
+    static G4ThreadLocal G4MagneticField *fMagneticField;
+    static G4ThreadLocal G4FieldManager *fFieldMgr;
+
     //! define needed materials
     void DefineMaterials();
     // void ConstructScintillator();
     void ConstructRUPhi();
 
-  private:
     G4Material *air;
 
     G4Material *FR4;
     G4Material *LYSOCe;
 
-    //! \name global mother volume
-    //@{
     G4LogicalVolume *logicWorld;
-    //@}
-
-    //! \name Parameters for tracker
-    //@{
 
     G4ThreeVector posMaterial;
 
     G4LogicalVolume *fScoringVolume;
     G4LogicalVolume *lyso_logical;
     G4LogicalVolume *sipm_logical;
-    // G4LogicalVolume *sm_logical;
 
     G4VPhysicalVolume *physiWorld;
     G4VPhysicalVolume *lyso_physical;

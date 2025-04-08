@@ -46,14 +46,6 @@ namespace B1
   {
     G4int n_particle = 1;
     fParticleGun = new G4ParticleGun(n_particle);
-
-    // default particle kinematic
-    G4ParticleTable *particleTable = G4ParticleTable::GetParticleTable();
-    G4String particleName;
-    G4ParticleDefinition *particle = particleTable->FindParticle(particleName = "mu-");
-    // fParticleGun->SetParticleDefinition(particle);
-    // fParticleGun->SetParticleMomentumDirection(G4ThreeVector(0., -1, 0));
-    // fParticleGun->SetParticleEnergy(50. * MeV);
   }
 
   //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
@@ -67,65 +59,42 @@ namespace B1
 
   void PrimaryGeneratorAction::GeneratePrimaries(G4Event *event)
   {
-    // // this function is called at the begining of ecah event
-    // //
-
-    // // In order to avoid dependence of PrimaryGeneratorAction
-    // // on DetectorConstruction class we get Envelope volume
-    // // from G4LogicalVolumeStore.
-
-    // if (!fEnvelopeBox)
-    // {
-    //   G4LogicalVolume *envLV = G4LogicalVolumeStore::GetInstance()->GetVolume("sm_logical");
-    //   if (envLV)
-    //     fEnvelopeBox = dynamic_cast<G4Box *>(envLV->GetSolid());
-    // }
-
-    // // G4double size = 0.8;
-    // // G4double x0 = size * envSizeXY * (G4UniformRand() - 0.5);
-    // // G4double y0 = size * envSizeXY * (G4UniformRand() - 0.5);
-    // // G4double z0 = -0.5 * envSizeZ;
-
-    // // fParticleGun->SetParticlePosition(G4ThreeVector(5 * cm, 0 * cm, 0.5 * cm));
-    // // fParticleGun->SetParticleMomentumDirection(G4ParticleMomentum(-1, 0, 0));
-
-    // G4double fSigmaBeamX = 8 * cm;
-    // /// Size of beam position spread along Y axis
-    // /// Sigma for Gaussian, and half-width for flat distribution
-    // G4double fSigmaBeamZ = 18 * cm;
-    // /// Initial beam position along Z axis
-    // G4double fBeamY0 = 5 * cm;
-    // /// Sigma of Gaussian momentum spread
-    // G4double fMomentumGaussianSpread = 0.2;
-
-    // fParticleGun->SetParticlePosition(
-    //     G4ThreeVector(G4RandGauss::shoot(0., fSigmaBeamX),
-    //                   fBeamY0, G4RandGauss::shoot(0., fSigmaBeamZ)));
-
-    // double energy = fParticleGun->GetParticleEnergy();
-    // energy += G4RandGauss::shoot(0., fMomentumGaussianSpread) * energy;
-    // fParticleGun->SetParticleEnergy(energy);
-
-    // fParticleGun->GeneratePrimaryVertex(event);
 
     G4ParticleTable *particleTable = G4ParticleTable::GetParticleTable();
     G4String particleName;
     G4ParticleDefinition *particle;
 
-    G4double momentum = 50. * MeV;
-    G4double sigmaMomentum = 10 * MeV;
+    G4double momentum = 1.5 * GeV;
+    G4double sigmaMomentum = 800 * MeV;
 
-    G4double xy_spread = 0.5 * mm;
+    G4double beam_xy_spread = 5 * mm;
+
+    G4double beam_x = (G4UniformRand() - 0.5) * beam_xy_spread;
+    G4double beam_y = (G4UniformRand() - 0.5) * beam_xy_spread;
+
+    G4double xy_spread = 20 * um;
     G4double z_spread = 20 * cm;
     G4double t_spread = 200 * ps;
 
     for (uint ivertex = 0; ivertex < 10; ivertex++)
     {
-      G4int i = (int)(1. * G4UniformRand());
+      G4int i = (int)(5 * G4UniformRand());
       switch (i)
       {
       case 0:
         particle = particleTable->FindParticle(particleName = "mu-");
+        break;
+      case 1:
+        particle = particleTable->FindParticle(particleName = "mu+");
+        break;
+      case 2:
+        particle = particleTable->FindParticle(particleName = "pi-");
+        break;
+      case 3:
+        particle = particleTable->FindParticle(particleName = "pi+");
+        break;
+      case 4:
+        particle = particleTable->FindParticle(particleName = "pi0");
         break;
       }
 
@@ -138,15 +107,20 @@ namespace B1
       fParticleGun->SetParticleEnergy(Ekin);
       // G4double angle = (G4UniformRand() - 0.5) * sigmaAngle;
       G4double phi = (G4UniformRand() - 0.5) * 2. * M_PI;
-      G4double theta = (G4UniformRand() - 0.5) * 0.27 * M_PI;
+      // G4double theta = (G4UniformRand() - 0.5) * 0.27 * M_PI;
+      G4double theta = (G4UniformRand() - 0.5) * 0.5 * M_PI;
 
       fParticleGun->SetParticleMomentumDirection(G4ThreeVector(sin(phi), cos(phi), sin(theta)));
 
       // fParticleGun->SetNumberOfParticles((int)(G4UniformRand() * 2) + 1);
-      fParticleGun->SetNumberOfParticles(1);
+      fParticleGun->SetNumberOfParticles(3);
 
       // 5 cm in z spread
-      G4ThreeVector pos{(G4UniformRand() - 0.5) * xy_spread, (G4UniformRand() - 0.5) * xy_spread, (G4UniformRand() - 0.5) * z_spread};
+      G4ThreeVector pos{
+          beam_x + (G4UniformRand() - 0.5) * xy_spread,
+          beam_y + (G4UniformRand() - 0.5) * xy_spread,
+          ((G4UniformRand() - 0.5) * z_spread), // - 1240.41 * mm,
+      };
       fParticleGun->SetParticlePosition(pos);
 
       G4double time = G4UniformRand() * t_spread;

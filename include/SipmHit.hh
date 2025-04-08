@@ -36,26 +36,45 @@
 #include "G4VHit.hh"
 #include "G4SystemOfUnits.hh"
 
+static constexpr double pC = coulomb * 1e-12; // picoCoulomb
 namespace B1
 {
-    static constexpr double pC = coulomb * 1e-12; // picoCoulomb
     /// Tracker hit class
     ///
     /// It defines data members to store the trackID, chamberNb, energy deposit,
     /// and position of charged particles in a selected volume:
     /// - fTrackID, fChamberNB, fEdep, fPos
 
+    struct PV
+    {
+        G4ThreeVector vertexPosition;
+        G4double vertexTime;
+
+        // Default constructor
+        PV()
+            : vertexPosition(G4ThreeVector(0., 0., 0.)), vertexTime(-1 * ns)
+        {
+        }
+
+        PV(G4ThreeVector pos, G4double time)
+            : vertexPosition(pos), vertexTime(time)
+        {
+        }
+    };
+
     class SipmSingleHit
     {
     public:
-        SipmSingleHit(G4double Edep, G4double Time) : fEdep(Edep), fTime(Time) {};
+        SipmSingleHit(G4double Edep, G4double Time, PV pv) : fEdep(Edep), fTime(Time), fPV(pv) {};
 
         G4double GetEdep() const { return fEdep; }
         G4double GetTime() const { return fTime; }
+        PV GetPV() const { return fPV; }
 
     private:
         G4double fEdep = 0;
         G4double fTime = 0;
+        PV fPV = {};
     };
 
     struct TofhirWord
@@ -70,6 +89,7 @@ namespace B1
         uint32_t t2fine;
         uint32_t qfine;
         uint32_t channelID;
+        PV pv;
     };
 
     class SipmHit : public G4VHit
@@ -91,11 +111,12 @@ namespace B1
         void Draw() override;
         // void Print() override;
 
-        inline void AddSingleHit(G4double Edep, G4double Time) { fSingleHits.push_back(SipmSingleHit(Edep, Time)); }
+        inline void AddSingleHit(G4double Edep, G4double Time, PV pv) { fSingleHits.push_back(SipmSingleHit(Edep, Time, pv)); }
         // Set methods
         void SetPos(G4ThreeVector Pos) { fPos = Pos; };
 
-        TofhirWord Digitise();
+        TofhirWord DigitizeCluster(const std::vector<SipmSingleHit> &cluster);
+        std::vector<TofhirWord> Digitise();
 
     private:
         G4int fSipm_id = -1;

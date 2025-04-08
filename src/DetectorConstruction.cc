@@ -21,15 +21,21 @@
 
 #include "G4VisAttributes.hh"
 #include "G4Colour.hh"
-
+#include "G4UserLimits.hh"
 // #include "MyField.hh"
 
 #include "G4SDManager.hh"
+#include "G4FieldManager.hh"
+// #include "MagneticField.hh"
+#include "G4MagneticField.hh"
+#include "G4UniformMagField.hh"
 
 #define CERBERO_SOPRA
 
 namespace B1
 {
+    G4ThreadLocal G4MagneticField *DetectorConstruction::fMagneticField = nullptr;
+    G4ThreadLocal G4FieldManager *DetectorConstruction::fFieldMgr = nullptr;
 
     DetectorConstruction::DetectorConstruction()
         : G4VUserDetectorConstruction()
@@ -48,10 +54,6 @@ namespace B1
         // Get Materials from NIST database
         G4NistManager *man = G4NistManager::Instance();
         man->SetVerbose(0);
-
-        // define NIST materials
-        // Scintillator
-        // (PolyVinylToluene, C_9H_10)
 
         G4bool isotopes = false;
         G4Element *O = man->FindOrBuildElement("O", isotopes);
@@ -128,7 +130,7 @@ namespace B1
         // World
         //------------------------------
 
-        G4double halfWorldLength = 12 * m;
+        G4double halfWorldLength = 2 * m;
 
         G4GeometryManager::GetInstance()->SetWorldMaximumExtent(2. * halfWorldLength);
         G4cout << "Computed tolerance = "
@@ -264,10 +266,12 @@ namespace B1
 
         ru_logical->SetVisAttributes(vis_wireframe);
         G4double ru_position[] = {-1033.75 * mm,
+                                  -620.25 * mm,
                                   -206.75 * mm,
                                   206.75 * mm,
+                                  620.25 * mm,
                                   1033.75 * mm};
-        G4int nRU = 4;
+        G4int nRU = 6;
         for (uint i = 0; i < nRU; i++)
         {
             G4ThreeVector pos(
@@ -297,7 +301,7 @@ namespace B1
                                      cc_dz); // halfZ
 
         G4LogicalVolume *cc_logical = new G4LogicalVolume(cc_box, // its solid
-                                                          air,    // its material
+                                                          FR4,    // its material
                                                           "cc_logical");
 
         G4Colour color2(0, 1, 0);
@@ -346,35 +350,6 @@ namespace B1
                                          air,    // its material
                                          "sm_logical");
         sm_logical->SetVisAttributes(vis_wireframe);
-
-        // G4ThreeVector pos_sm(
-        //     0, 0, 0);
-
-        // G4RotationMatrix *rot = new G4RotationMatrix();
-        // rot->rotateX(90. * deg);
-
-        // sm_physical = new G4PVPlacement(rot, // no rotation
-        //                                 pos_sm,
-        //                                 sm_logical,    // its logical volume
-        //                                 "sm_physical", // its name
-        //                                 // ru_logical,    // its mother  volume
-        //                                 logicWorld, // its mother  volume
-        //                                 false,      // no boolean operation
-        //                                 1,
-        //                                 true); // copy number
-
-        // G4ThreeVector pos_sm2(
-        //     61.0, 0, 0);
-
-        // sm_physical = new G4PVPlacement(rot, // no rotation
-        //                                 pos_sm2,
-        //                                 sm_logical,    // its logical volume
-        //                                 "sm_physical", // its name
-        //                                 // ru_logical,    // its mother  volume
-        //                                 logicWorld, // its mother  volume
-        //                                 false,      // no boolean operation
-        //                                 2,
-        //                                 true); // copy number
 
         double sm_x_position[] = {
             -61.0, 0.0, 61.0,
@@ -538,5 +513,12 @@ namespace B1
         // Setting trackerSD to all logical volumes with the same name
         // of "Chamber_LV".
         SetSensitiveDetector("lyso_logical", sipmSD, true);
+        // magnetic field ----------------------------------------------------------
+        fMagneticField = new G4UniformMagField(G4ThreeVector(0, 0, 3.8 * tesla));
+        fFieldMgr = new G4FieldManager();
+        fFieldMgr->SetDetectorField(fMagneticField);
+        fFieldMgr->CreateChordFinder(fMagneticField);
+        G4bool forceToAllDaughters = true;
+        logicWorld->SetFieldManager(fFieldMgr, forceToAllDaughters);
     }
 }

@@ -58,7 +58,6 @@ class PrimaryGeneratorAction : public G4VUserPrimaryGeneratorAction
 
   private:
     G4ParticleGun* fParticleGun = nullptr;  // pointer a to G4 gun class
-    G4Box* fEnvelopeBox = nullptr;
 };
 
 }  // namespace B1

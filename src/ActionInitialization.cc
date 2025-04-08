@@ -32,6 +32,7 @@
 #include "EventAction.hh"
 #include "PrimaryGeneratorAction.hh"
 #include "RunAction.hh"
+#include "TrackingAction.hh"
 
 namespace B1
 {
@@ -52,6 +53,8 @@ namespace B1
 
     auto eventAction = new EventAction;
     SetUserAction(eventAction);
+
+    SetUserAction(new TrackingAction());
 
     SetUserAction(new RunAction(eventAction));
   }

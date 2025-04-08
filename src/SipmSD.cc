@@ -34,17 +34,18 @@
 #include "G4Step.hh"
 #include "G4ThreeVector.hh"
 #include "G4ios.hh"
-
+#include "G4Poisson.hh"
 #include "G4SystemOfUnits.hh"
+#include "TrackingAction.hh"
 
 namespace B1
 {
+
   G4double LightYield = 40000. / MeV; // [photons/MeV]
   G4double LightCollectionEff = 0.25;
   G4double PhotonDetectionEff = 0.20;
   G4double LightCollectionSlope = 0.075 * ns / cm; //    [ns/cm]
   G4double LCEpositionSlope = 0.071 / cm;          // [1/cm] LCE variation vs longitudinal position shift
-  G4double Npe_to_pC = 0.016 * pC ;                      // [pC/pe]
 
   //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
 
@@ -79,6 +80,31 @@ namespace B1
 
     if (edep == 0.)
       return false;
+
+    // Get the PV
+    PV pv;
+
+    G4Track *track = step->GetTrack();
+    G4int trackID = track->GetTrackID();
+
+    // Walk back to the primary
+    while ((*trackInfoMap)[trackID].parentID != 0)
+    {
+      trackID = (*trackInfoMap)[trackID].parentID;
+    }
+
+    // Now trackID is the primary particle
+    auto itPrimary = trackInfoMap->find(trackID);
+    if (itPrimary != trackInfoMap->end())
+    {
+      const TrackInfo &primaryInfo = itPrimary->second;
+
+      G4ThreeVector primaryVertexPos = primaryInfo.vertexPosition;
+      G4double primaryVertexTime = primaryInfo.vertexTime;
+
+      pv.vertexTime = primaryVertexTime;
+      pv.vertexPosition = primaryVertexPos;
+    }
 
     G4TouchableHandle touch = step->GetPreStepPoint()->GetTouchableHandle();
 
@@ -118,8 +144,8 @@ namespace B1
 
     // Energy deposition in pC, but no unit is used
     G4double Edep_lr[2] = {
-        Npe_to_pC * Npe * (1 - hit_pos_x * LCEpositionSlope),
-        Npe_to_pC * Npe * (1 + hit_pos_x * LCEpositionSlope),
+        Npe * (1 - hit_pos_x * LCEpositionSlope),
+        Npe * (1 + hit_pos_x * LCEpositionSlope),
     };
 
     // top sipm
@@ -142,7 +168,7 @@ namespace B1
 
       // G4cout << "Hit (isipm, time, edep): " << i_sipm << " " << time_lr[i_sipm] / ns << " " << Edep_lr[i_sipm] << G4endl;
 
-      fTmpHits[SipmGlobalId]->AddSingleHit(Edep_lr[i_sipm], time_lr[i_sipm]);
+      fTmpHits[SipmGlobalId]->AddSingleHit(Edep_lr[i_sipm], time_lr[i_sipm], pv);
     }
 
     return true;

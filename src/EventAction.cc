@@ -34,6 +34,7 @@
 #include "G4Event.hh"
 #include "G4SDManager.hh"
 #include "SipmHit.hh"
+#include "TrackingAction.hh"
 
 namespace B1
 {
@@ -53,10 +54,14 @@ namespace B1
 
   void EventAction::EndOfEventAction(const G4Event *event)
   {
+    if (trackInfoMap)
+    {
+      trackInfoMap->clear();
+    }
     auto analysisManager = G4AnalysisManager::Instance();
     // accumulate statistics in run action
     // fRunAction->AddEdep(Npe[0] / 40000);
-    G4cout << "End of event" << G4endl;
+    // G4cout << "End of event" << G4endl;
     auto hce = event->GetHCofThisEvent();
     auto sdManager = G4SDManager::GetSDMpointer();
     G4int collId;
@@ -69,32 +74,76 @@ namespace B1
       return;
     }
 
+    G4int eventID = event->GetEventID();
+
     // uint32_t timetag = event->GetEventID() % 4096;
 
+    std::vector<TofhirWord> digis;
     for (unsigned int i = 0; i < hc->GetSize(); ++i)
     {
       auto hit = static_cast<SipmHit *>(hc->GetHit(i));
-      auto digi = hit->Digitise();
+      auto sipm_digis = hit->Digitise();
 
-      if (digi.isValid)
-      {
-        // G4cout << "good hit" << " TRAY_id: " << digi.TRAY_id << " RU_id: " << digi.RU_id
-        //        << " SM_id: " << digi.SM_id << " t1coarse: " << digi.t1coarse
-        //        << " t1fine: " << digi.t1fine << " t2coarse: " << digi.t2coarse
-        //        << " t2fine: " << digi.t2fine << " qfine: " << digi.qfine
-        //        << G4endl;
-        analysisManager->FillNtupleIColumn(0, event->GetEventID());
-        analysisManager->FillNtupleIColumn(1, digi.TRAY_id);
-        analysisManager->FillNtupleIColumn(2, digi.RU_id);
-        analysisManager->FillNtupleIColumn(3, digi.SM_id);
-        analysisManager->FillNtupleIColumn(4, digi.t1coarse);
-        analysisManager->FillNtupleIColumn(5, digi.t1fine);
-        analysisManager->FillNtupleIColumn(6, digi.t2coarse);
-        analysisManager->FillNtupleIColumn(7, digi.t2fine);
-        analysisManager->FillNtupleIColumn(8, digi.qfine);
-        analysisManager->FillNtupleIColumn(9, digi.channelID);
-        analysisManager->AddNtupleRow();
-      }
+      digis.insert(digis.end(), std::make_move_iterator(sipm_digis.begin()),
+                   std::make_move_iterator(sipm_digis.end()));
+      sipm_digis.erase(sipm_digis.begin(), sipm_digis.end());
+    }
+
+    std::sort(digis.begin(), digis.end(), [](const TofhirWord &a, const TofhirWord &b)
+              { return a.t1coarse < b.t1coarse; });
+
+    G4double first_time = 0;
+    const G4double time_window = 100 * ps;
+    std::vector<G4double> times;
+
+    const G4double clock = 6250 * ps;
+    for (auto &digi : digis)
+    {
+      G4double time = clock * (digi.t1coarse + (digi.t1fine / 1024.0));
+      analysisManager->FillH1(0, time / ns);
+
+      // G4double timeEnd = clock * (digi.t2coarse + (digi.t2fine / 1024.0));
+      // G4cout << "ToT (ps) " << (timeEnd - time) / ps << G4endl;
+
+      // if (time < first_time + time_window)
+      // {
+      //   times.push_back(time);
+      // }
+      // else
+      // {
+      //   if (!times.empty())
+      //   {
+      //     G4double tres = (times[times.size() - 1] - times[0]) / ps;
+      //     analysisManager->FillNtupleIColumn(1, 0, eventID);
+      //     analysisManager->FillNtupleDColumn(1, 1, tres);
+      //     analysisManager->AddNtupleRow(1);
+      //   }
+      //   first_time = time;
+      //   times.clear();
+      //   times.push_back(time);
+      // }
+
+      // G4cout << "good hit" << " TRAY_id: " << digi.TRAY_id << " RU_id: " << digi.RU_id
+      //        << " SM_id: " << digi.SM_id << " t1coarse: " << digi.t1coarse
+      //        << " t1fine: " << digi.t1fine << " t2coarse: " << digi.t2coarse
+      //        << " t2fine: " << digi.t2fine << " qfine: " << digi.qfine
+      //        << G4endl;
+
+      analysisManager->FillNtupleIColumn(0, 0, eventID);
+      analysisManager->FillNtupleIColumn(0, 1, digi.TRAY_id);
+      analysisManager->FillNtupleIColumn(0, 2, digi.RU_id);
+      analysisManager->FillNtupleIColumn(0, 3, digi.SM_id);
+      analysisManager->FillNtupleIColumn(0, 4, digi.t1coarse);
+      analysisManager->FillNtupleIColumn(0, 5, digi.t1fine);
+      analysisManager->FillNtupleIColumn(0, 6, digi.t2coarse);
+      analysisManager->FillNtupleIColumn(0, 7, digi.t2fine);
+      analysisManager->FillNtupleIColumn(0, 8, digi.qfine);
+      analysisManager->FillNtupleIColumn(0, 9, digi.channelID);
+      analysisManager->FillNtupleDColumn(0, 10, digi.pv.vertexPosition.x());
+      analysisManager->FillNtupleDColumn(0, 11, digi.pv.vertexPosition.y());
+      analysisManager->FillNtupleDColumn(0, 12, digi.pv.vertexPosition.z());
+      analysisManager->FillNtupleDColumn(0, 13, digi.pv.vertexTime / ps);
+      analysisManager->AddNtupleRow(0);
     }
   }
 

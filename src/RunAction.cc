@@ -64,7 +64,8 @@ namespace B1
     analysisManager->SetFileName("B5");
     if (fEventAction)
     {
-      analysisManager->CreateNtuple("B5", "Hits");
+      analysisManager->CreateH1("T1", "abs time", 1000, 0., 25);
+      analysisManager->CreateNtuple("Hits", "Hits");
       analysisManager->CreateNtupleIColumn("eventID");
       analysisManager->CreateNtupleIColumn("TRAY_id");
       analysisManager->CreateNtupleIColumn("RU_id");
@@ -75,6 +76,14 @@ namespace B1
       analysisManager->CreateNtupleIColumn("t2fine");
       analysisManager->CreateNtupleIColumn("qfine");
       analysisManager->CreateNtupleIColumn("channelID");
+      analysisManager->CreateNtupleDColumn("pv_X");
+      analysisManager->CreateNtupleDColumn("pv_Y");
+      analysisManager->CreateNtupleDColumn("pv_Z");
+      analysisManager->CreateNtupleDColumn("pv_t");
+      analysisManager->FinishNtuple();
+      analysisManager->CreateNtuple("TRes", "TRes");
+      analysisManager->CreateNtupleIColumn("eventID");
+      analysisManager->CreateNtupleDColumn("tdiff");
       analysisManager->FinishNtuple();
     }
     // analysisManager->SetNtupleFileName(0, "B5ntuple");
