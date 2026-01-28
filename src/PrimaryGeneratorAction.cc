@@ -64,37 +64,63 @@ namespace B1
     G4String particleName;
     G4ParticleDefinition *particle;
 
-    G4double momentum = 1.5 * GeV;
-    G4double sigmaMomentum = 800 * MeV;
+    G4double momentum = 5 * GeV;
+    // G4double sigmaMomentum = 0.0001 * momentum;
+    G4double sigmaMomentum = 1 * GeV;
 
-    G4double beam_xy_spread = 5 * mm;
+    // G4double beam_xy_spread = 55 * mm;
 
-    G4double beam_x = (G4UniformRand() - 0.5) * beam_xy_spread;
-    G4double beam_y = (G4UniformRand() - 0.5) * beam_xy_spread;
+    // G4double beam_x = (G4UniformRand() - 0.5) * 5 * mm; // it was 1.5 cm
+    // G4double beam_y = (G4UniformRand() - 0.5) * 35 * mm;
 
-    G4double xy_spread = 20 * um;
-    G4double z_spread = 20 * cm;
-    G4double t_spread = 200 * ps;
+    int i_bar = 6;
+    G4double beam_x = G4RandGauss::shoot(+1.4 + (i_bar-8) * 2 * 1.6 * mm, 1.6 * mm);
+    G4double beam_y = G4RandGauss::shoot(0, 15 * mm);
 
-    for (uint ivertex = 0; ivertex < 10; ivertex++)
+    G4double xy_spread = 0 * um;
+
+    // G4double z_spread = 20 * cm;
+    G4double z_spread = 0 * cm;
+
+    // G4double t_spread = 200 * ps;
+    // G4double t_spread = 2.667 * us;
+    G4double t_spread = 2.2 * us;
+
+    // for (uint ivertex = 0; ivertex < 1; ivertex++)
+    // {
+    //   G4int i = (int)(4 * G4UniformRand());
+    //   switch (i)
+    //   {
+    //   case 0:
+    //     particle = particleTable->FindParticle(particleName = "mu-");
+    //     break;
+    //   case 1:
+    //     particle = particleTable->FindParticle(particleName = "mu+");
+    //     break;
+    //   case 2:
+    //     particle = particleTable->FindParticle(particleName = "pi-");
+    //     break;
+    //   case 3:
+    //     particle = particleTable->FindParticle(particleName = "pi+");
+    //     break;
+    //   }
+
+    for (uint ivertex = 0; ivertex < 1; ivertex++)
     {
-      G4int i = (int)(5 * G4UniformRand());
+      G4int i = (int)(2 * G4UniformRand());
       switch (i)
       {
+      // case 0:
+      //   particle = particleTable->FindParticle(particleName = "pi-");
+      //   break;
+      // case 1:
+      //   particle = particleTable->FindParticle(particleName = "pi+");
+      //   break;
       case 0:
         particle = particleTable->FindParticle(particleName = "mu-");
         break;
       case 1:
         particle = particleTable->FindParticle(particleName = "mu+");
-        break;
-      case 2:
-        particle = particleTable->FindParticle(particleName = "pi-");
-        break;
-      case 3:
-        particle = particleTable->FindParticle(particleName = "pi+");
-        break;
-      case 4:
-        particle = particleTable->FindParticle(particleName = "pi0");
         break;
       }
 
@@ -106,20 +132,22 @@ namespace B1
 
       fParticleGun->SetParticleEnergy(Ekin);
       // G4double angle = (G4UniformRand() - 0.5) * sigmaAngle;
-      G4double phi = (G4UniformRand() - 0.5) * 2. * M_PI;
-      // G4double theta = (G4UniformRand() - 0.5) * 0.27 * M_PI;
-      G4double theta = (G4UniformRand() - 0.5) * 0.5 * M_PI;
+      // G4double phi = (G4UniformRand() - 0.5) * 2. * M_PI;
+      // G4double phi = (G4UniformRand() - 0.5) * 2. * M_PI;
+      // // G4double theta = (G4UniformRand() - 0.5) * 0.27 * M_PI;
+      // G4double theta = (G4UniformRand() - 0.5) * 0.5 * M_PI;
 
-      fParticleGun->SetParticleMomentumDirection(G4ThreeVector(sin(phi), cos(phi), sin(theta)));
+      // fParticleGun->SetParticleMomentumDirection(G4ThreeVector(sin(phi), cos(phi), sin(theta)));
+      fParticleGun->SetParticleMomentumDirection(G4ThreeVector(0, 0, 1));
 
       // fParticleGun->SetNumberOfParticles((int)(G4UniformRand() * 2) + 1);
-      fParticleGun->SetNumberOfParticles(3);
+      fParticleGun->SetNumberOfParticles(1);
 
       // 5 cm in z spread
       G4ThreeVector pos{
           beam_x + (G4UniformRand() - 0.5) * xy_spread,
           beam_y + (G4UniformRand() - 0.5) * xy_spread,
-          ((G4UniformRand() - 0.5) * z_spread), // - 1240.41 * mm,
+          ((G4UniformRand() - 0.5) * z_spread) - 20 * cm, // - 1240.41 * mm,
       };
       fParticleGun->SetParticlePosition(pos);
 

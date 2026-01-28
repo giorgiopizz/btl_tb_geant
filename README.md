@@ -1,14 +1,11 @@
 # BTL Simulation
 
 
-Using geomtry with one z slice, 36 trays in phi and only 4 RU per Tray. CC are placed on the outer side of the trays (should check if it's correct). 
-![geometry](plots/geometry.png)
+Using geomtry with two RU, 1 DM for each RU.
+<img src="plots/geo_tb.png" alt="TB Geometry" width="200"/>
 
-Uniform distribution in phi of the hits
-![phi](plots/trayID.png)
-
-Good distribution of t1fine, no ToF corrections
-![time](plots/t1fine.png)
-
-Good distribution of qfine, should check the MIP peak position in pC
-![qfine](plots/qfine.png)
+```bash
+mkdir build
+cd build
+cmake --build ..; ./exampleB1 # mip.mac for the TB particles
+```jk

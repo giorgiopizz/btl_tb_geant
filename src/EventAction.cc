@@ -35,6 +35,8 @@
 #include "G4SDManager.hh"
 #include "SipmHit.hh"
 #include "TrackingAction.hh"
+#include "Randomize.hh"
+#include "PulseShape.hh"
 
 namespace B1
 {
@@ -78,11 +80,22 @@ namespace B1
 
     // uint32_t timetag = event->GetEventID() % 4096;
 
+    float RU_0_time = 0;
+    float RU_1_time = G4RandGauss::shoot(0., 5);
+
+
+    PulseShape pulseShape;
+    // pulseShape.buildMe();
+
     std::vector<TofhirWord> digis;
     for (unsigned int i = 0; i < hc->GetSize(); ++i)
     {
       auto hit = static_cast<SipmHit *>(hc->GetHit(i));
-      auto sipm_digis = hit->Digitise();
+      std::vector<TofhirWord> sipm_digis;
+      if (hit->fRU_id == 0)
+        sipm_digis = hit->Digitise(RU_0_time, pulseShape);
+      else if (hit->fRU_id == 1)
+        sipm_digis = hit->Digitise(RU_1_time, pulseShape);
 
       digis.insert(digis.end(), std::make_move_iterator(sipm_digis.begin()),
                    std::make_move_iterator(sipm_digis.end()));
@@ -97,6 +110,22 @@ namespace B1
     std::vector<G4double> times;
 
     const G4double clock = 6250 * ps;
+
+    // return if len of unique RU_ids is < 2!
+    std::set<uint32_t> unique_RU_ids;
+    for (auto &digi : digis)
+    {
+      if (digi.SM_id != 10)
+        continue;
+      unique_RU_ids.insert(digi.RU_id);
+    }
+
+    if (unique_RU_ids.size() < 2)
+    {
+      // G4cout << "Not enough unique RU_ids: " << unique_RU_ids.size() << G4endl;
+      return;
+    }
+
     for (auto &digi : digis)
     {
       G4double time = clock * (digi.t1coarse + (digi.t1fine / 1024.0));
@@ -129,6 +158,9 @@ namespace B1
       //        << " t2fine: " << digi.t2fine << " qfine: " << digi.qfine
       //        << G4endl;
 
+      if (digi.SM_id != 10)
+        continue;
+
       analysisManager->FillNtupleIColumn(0, 0, eventID);
       analysisManager->FillNtupleIColumn(0, 1, digi.TRAY_id);
       analysisManager->FillNtupleIColumn(0, 2, digi.RU_id);
@@ -139,10 +171,10 @@ namespace B1
       analysisManager->FillNtupleIColumn(0, 7, digi.t2fine);
       analysisManager->FillNtupleIColumn(0, 8, digi.qfine);
       analysisManager->FillNtupleIColumn(0, 9, digi.channelID);
-      analysisManager->FillNtupleDColumn(0, 10, digi.pv.vertexPosition.x());
-      analysisManager->FillNtupleDColumn(0, 11, digi.pv.vertexPosition.y());
-      analysisManager->FillNtupleDColumn(0, 12, digi.pv.vertexPosition.z());
-      analysisManager->FillNtupleDColumn(0, 13, digi.pv.vertexTime / ps);
+      analysisManager->FillNtupleDColumn(0, 10, digi.pv.vertexPosition.x() / mm);
+      analysisManager->FillNtupleDColumn(0, 11, digi.pv.vertexPosition.y() / mm);
+      analysisManager->FillNtupleDColumn(0, 12, digi.pv.vertexPosition.z() / mm);
+      analysisManager->FillNtupleDColumn(0, 13, (digi.pv.vertexTime + eventID * 2.667 * us) / s);
       analysisManager->AddNtupleRow(0);
     }
   }

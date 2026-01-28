@@ -35,6 +35,7 @@
 #include "G4ThreeVector.hh"
 #include "G4VHit.hh"
 #include "G4SystemOfUnits.hh"
+#include "PulseShape.hh"
 
 static constexpr double pC = coulomb * 1e-12; // picoCoulomb
 namespace B1
@@ -115,10 +116,10 @@ namespace B1
         // Set methods
         void SetPos(G4ThreeVector Pos) { fPos = Pos; };
 
-        TofhirWord DigitizeCluster(const std::vector<SipmSingleHit> &cluster);
-        std::vector<TofhirWord> Digitise();
+        TofhirWord DigitizeCluster(const std::vector<SipmSingleHit> &cluster, double time0, PulseShape &pulseShape);
+        std::vector<TofhirWord> Digitise(double time0, PulseShape &pulseShape);
 
-    private:
+    public:
         G4int fSipm_id = -1;
         G4int fBar_id = -1;
         G4int fSM_id = -1;

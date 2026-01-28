@@ -44,8 +44,13 @@ namespace B1
   G4double LightYield = 40000. / MeV; // [photons/MeV]
   G4double LightCollectionEff = 0.25;
   G4double PhotonDetectionEff = 0.20;
-  G4double LightCollectionSlope = 0.075 * ns / cm; //    [ns/cm]
-  G4double LCEpositionSlope = 0.071 / cm;          // [1/cm] LCE variation vs longitudinal position shift
+  // G4double LightCollectionSlope = 0.075 * ns / cm; //    [ns/cm]
+  G4double LightCollectionSlope = 0.095 * ns / cm;        //    [ns/cm]
+  G4double LightCollectionSlope_sigma = 0.0045 * ns / cm; //    [ns/cm]
+
+  G4double LCEpositionSlope = 0.038 / cm;       // [1/cm] LCE variation vs longitudinal position shift
+  G4double LCEpositionSlope_sigma = 0.018 / cm; // [1/cm] LCE variation vs longitudinal position shift
+  // G4double LCEpositionSlope = 0.038 / cm;          // [1/cm] LCE variation vs longitudinal position shift
 
   //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
 
@@ -131,22 +136,43 @@ namespace B1
     G4double dist_l = abs(lyso_dx - localPosition.x());
     G4double dist_r = abs((-lyso_dx) - localPosition.x());
 
+    // G4cout << "Hit ru, sm, x, y, z, lyso_dx, dist_l, dist_r, (dist_l+dist_r)/(2*lyso_dx): " << i_ru << " " << i_sm << " "
+    //        << localPosition.x() / mm << " " << localPosition.y() / mm << " " << localPosition.z() / mm << " "
+    //        << lyso_dx / mm << " "
+    //        << dist_l / mm << " "
+    //        << dist_r / mm << " "
+    //        << (dist_l + dist_r) / (2 * lyso_dx) << G4endl;
+
     // collect energy deposited in this step
-    G4int Npe = edep * LightYield * LightCollectionEff * PhotonDetectionEff;
+    // G4int Npe = edep * LightYield * LightCollectionEff * PhotonDetectionEff;
+    G4int Npe = edep * 2285. / MeV;
 
     // FIXME should compute time separately between sipm, maybe use StepPoint position?
     G4double time = step->GetPreStepPoint()->GetGlobalTime();
 
+    // G4double time_lr[2] = {
+    //     time + LightCollectionSlope * dist_l,
+    //     time + LightCollectionSlope * dist_r,
+    // };
+
     G4double time_lr[2] = {
-        time + LightCollectionSlope * dist_l,
-        time + LightCollectionSlope * dist_r,
+        time + G4RandGauss::shoot(LightCollectionSlope, LightCollectionSlope_sigma) * dist_l,
+        time + G4RandGauss::shoot(LightCollectionSlope, LightCollectionSlope_sigma) * dist_r,
     };
+
+    // Npe = G4Poisson(Npe);
 
     // Energy deposition in pC, but no unit is used
     G4double Edep_lr[2] = {
-        Npe * (1 - hit_pos_x * LCEpositionSlope),
-        Npe * (1 + hit_pos_x * LCEpositionSlope),
+        Npe * (1 - hit_pos_x * G4RandGauss::shoot(LCEpositionSlope, LCEpositionSlope_sigma)),
+        Npe * (1 + hit_pos_x * G4RandGauss::shoot(LCEpositionSlope, LCEpositionSlope_sigma)),
     };
+
+    // G4cout << "Hit (tray, ru, sm, bar, x, y, z, time, edep, npe): " << i_tray << " " << i_ru << " " << i_sm << " " << i_bar << " "
+    //        << localPosition.x() / mm << " " << localPosition.y() / mm << " " << localPosition.z() / mm << " "
+    //        << time / ns << " "
+    //        << edep / MeV << " "
+    //        << Npe << G4endl;
 
     // top sipm
     for (G4int i_sipm = 0; i_sipm < 2; i_sipm++)

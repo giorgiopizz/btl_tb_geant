@@ -178,79 +178,6 @@ namespace B1
         auto vis_wireframe = new G4VisAttributes();
         vis_wireframe->SetForceWireframe(true);
 
-        G4int nTray = 18;
-        G4double startAngle = 9.4736842 * deg;
-        // G4double rangeAngle = 161.05263 * deg;
-        // FIXME not using official value, otherwise there will be overlap!
-        G4double rangeAngle = 165.0 * deg;
-        rangeAngle /= (nTray);
-
-        G4double tray_dx = 92.0 * mm;
-        G4double tray_dy = 10.26 * mm;
-        G4double tray_dz = 1240.41 * mm;
-
-        const G4double radius = 1160.25 * mm;
-
-        G4VSolid *tray_box = new G4Box("tray_box",
-                                       tray_dx,  // halfX
-                                       tray_dy,  // halfY
-                                       tray_dz); // halfZ
-
-        G4LogicalVolume *tray_logical = new G4LogicalVolume(tray_box, // its solid
-                                                            air,      // its material
-                                                            "tray_logical");
-        tray_logical->SetVisAttributes(vis_wireframe);
-
-        {
-            for (auto i = 0; i < nTray; i++)
-            {
-                G4double angle = startAngle + rangeAngle * i;
-                // G4cout << "i = " << i << " angle " << angle / deg << G4endl;
-                G4ThreeVector pos(
-                    radius * cos(angle),
-                    radius * sin(angle),
-                    0 * mm);
-
-                G4RotationMatrix *rot_tray = new G4RotationMatrix();
-                // rot_tray->rotateZ(angle + 90. * deg);
-                rot_tray->rotateZ(-angle + 90. * deg);
-                new G4PVPlacement(rot_tray, // no rotation
-                                  pos,
-                                  tray_logical,    // its logical volume
-                                  "tray_physical", // its name
-                                  logicWorld,      // its mother  volume
-                                  false,           // no boolean operation
-                                  i,
-                                  true); // copy number
-            }
-        }
-
-        {
-            // <Numeric name="StartAngle" value="189.47400*deg"/>
-            G4double startAngle = 189.47400 * deg;
-            for (auto i = 0; i < nTray; i++)
-            {
-                G4double angle = startAngle + rangeAngle * i;
-                // G4cout << "i = " << i << " angle " << angle / deg << G4endl;
-                G4double radius = 1160.25 * mm;
-                G4ThreeVector pos(
-                    radius * cos(angle),
-                    radius * sin(angle),
-                    0 * mm);
-
-                G4RotationMatrix *rot_tray = new G4RotationMatrix();
-                rot_tray->rotateZ(-angle - 270. * deg);
-                new G4PVPlacement(rot_tray, // no rotation
-                                  pos,
-                                  tray_logical,    // its logical volume
-                                  "tray_physical", // its name
-                                  logicWorld,      // its mother  volume
-                                  false,           // no boolean operation
-                                  i + nTray,
-                                  true); // copy number
-            }
-        }
-
         G4double ru_dx = 92.0 * mm;
         G4double ru_dy = 10.25 * mm;
         G4double ru_dz = 206.65 * mm;
@@ -265,31 +192,70 @@ namespace B1
                                                           "ru_logical");
 
         ru_logical->SetVisAttributes(vis_wireframe);
-        G4double ru_position[] = {-1033.75 * mm,
-                                  -620.25 * mm,
-                                  -206.75 * mm,
-                                  206.75 * mm,
-                                  620.25 * mm,
-                                  1033.75 * mm};
-        G4int nRU = 6;
-        for (uint i = 0; i < nRU; i++)
+
         {
             G4ThreeVector pos(
+                25.6 * mm,
                 0 * mm,
-                0 * mm,
-                ru_position[i]);
+                0 * mm);
 
             G4RotationMatrix *rot_ru = new G4RotationMatrix();
-            rot_ru->rotateX(180. * deg);
+            rot_ru->rotateY(90. * deg);
+            // rot_ru->rotateX(90. * deg);
+            rot_ru->rotateZ(90. * deg);
+            rot_ru->rotateY(180. * deg);
             new G4PVPlacement(rot_ru, // no rotation
                               pos,
                               ru_logical,    // its logical volume
                               "ru_physical", // its name
-                              tray_logical,  // its mother  volume
+                              logicWorld,    // its mother  volume
                               false,         // no boolean operation
-                              i,
+                              0,
                               true); // copy number
         }
+
+        {
+            G4ThreeVector pos(
+                0 * mm,
+                25.6 * mm, // (25.6 + 2) * mm,
+                50 * mm);
+
+            G4RotationMatrix *rot_ru = new G4RotationMatrix();
+            // rot_ru->rotateX(180. * deg);
+            rot_ru->rotateY(90. * deg);
+            rot_ru->rotateZ(90. * deg);
+            rot_ru->rotateY(90. * deg);
+            new G4PVPlacement(rot_ru, // no rotation
+                              pos,
+                              ru_logical,    // its logical volume
+                              "ru_physical", // its name
+                              logicWorld,    // its mother  volume
+                              false,         // no boolean operation
+                              1,
+                              true); // copy number
+        }
+
+        // {
+        //     G4ThreeVector pos(
+        //         0 * mm,
+        //         25.6 * mm,
+        //         100 * mm);
+
+        //     G4RotationMatrix *rot_ru = new G4RotationMatrix();
+        //     // rot_ru->rotateX(180. * deg);
+        //     rot_ru->rotateY(90. * deg);
+        //     rot_ru->rotateZ(90. * deg);
+        //     rot_ru->rotateY(90. * deg);
+        //     rot_ru->rotateZ(52 * deg);
+        //     new G4PVPlacement(rot_ru, // no rotation
+        //                       pos,
+        //                       ru_logical,    // its logical volume
+        //                       "ru_physical", // its name
+        //                       logicWorld,    // its mother  volume
+        //                       false,         // no boolean operation
+        //                       1,
+        //                       true); // copy number
+        // }
 
         G4double cc_dx = 75.0 * mm;
         G4double cc_dy = 0.08084 * mm;
@@ -381,14 +347,23 @@ namespace B1
             129.0, 129.0, 129.0,
             180.6, 180.6, 180.6};
 
+        // for (auto i_sm = 0; i_sm < 24; i_sm++)
         for (auto i_sm = 0; i_sm < 24; i_sm++)
         {
+            // if (i_sm != 8)
+            // {
+            //     continue;
+            // }
+            if ((i_sm != 10) && (i_sm != 13))
+            {
+                continue;
+            }
             G4ThreeVector pos(
                 sm_x_position[i_sm] * mm,
                 sm_y_position[i_sm] * mm,
                 sm_z_position[i_sm] * mm);
             G4RotationMatrix *rot = new G4RotationMatrix();
-            rot->rotateX(90. * deg);
+            rot->rotateX(-90. * deg);
 
             sm_physical = new G4PVPlacement(rot, // no rotation
                                             pos,
@@ -444,8 +419,8 @@ namespace B1
                                            "lyso_logical");
 
         G4Colour color(0, 0, 1);
-        // lyso_logical->SetVisAttributes(new G4VisAttributes(color));
-        lyso_logical->SetVisAttributes(invisible);
+        lyso_logical->SetVisAttributes(new G4VisAttributes(color));
+        // lyso_logical->SetVisAttributes(invisible);
 
         G4ThreeVector pos_lyso(
             0,
@@ -514,7 +489,8 @@ namespace B1
         // of "Chamber_LV".
         SetSensitiveDetector("lyso_logical", sipmSD, true);
         // magnetic field ----------------------------------------------------------
-        fMagneticField = new G4UniformMagField(G4ThreeVector(0, 0, 3.8 * tesla));
+        // fMagneticField = new G4UniformMagField(G4ThreeVector(0, 0, 3.8 * tesla));
+        fMagneticField = new G4UniformMagField(G4ThreeVector(0, 0, 0));
         fFieldMgr = new G4FieldManager();
         fFieldMgr->SetDetectorField(fMagneticField);
         fFieldMgr->CreateChordFinder(fMagneticField);
